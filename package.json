@@ -1,8 +1,11 @@
 {
   "scripts": {
-    "dev": "vite"
+    "dev": "vite",
+    "test": "playwright test experiment.spec.js",
+    "test:pilot": "playwright test pilot.spec.js --reporter=list"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "vite": "^7.0.0"
   },
   "dependencies": {

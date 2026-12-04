@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+test-results/
+pilot-results/
 .env
 .env.*
 !.env.example

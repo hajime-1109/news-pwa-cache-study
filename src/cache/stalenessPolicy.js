@@ -1,13 +1,18 @@
 import { API_MAX_STALENESS_SEC } from '../config/experimentConfig.js';
 
-export function getMaxStalenessSec(pathname) {
-  const detailMatch = /^(\/api\/(?:emergency|important|articles|static-info))\/[^/]+$/.exec(pathname);
+export function getApiPath(pathname) {
+  const detailMatch = /^(\/api\/[^/]+)\/[^/]+$/.exec(pathname);
   const apiPath = detailMatch
     ? detailMatch[1]
     : pathname;
   return Object.hasOwn(API_MAX_STALENESS_SEC, apiPath)
-    ? API_MAX_STALENESS_SEC[apiPath]
+    ? apiPath
     : null;
+}
+
+export function getMaxStalenessSec(pathname) {
+  const apiPath = getApiPath(pathname);
+  return apiPath === null ? null : API_MAX_STALENESS_SEC[apiPath];
 }
 
 export function judgeCacheFreshness(pathname, savedAtHeader, now = Date.now()) {

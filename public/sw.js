@@ -1,4 +1,11 @@
-import { getMaxStalenessSec, judgeCacheFreshness } from '/src/cache/stalenessPolicy.js';
+import { getApiPath, getMaxStalenessSec, judgeCacheFreshness } from '/src/cache/stalenessPolicy.js';
+
+const apiCustomStrategies = {
+  '/api/emergency': 'network-first',
+  '/api/important': 'freshness-aware',
+  '/api/articles': 'freshness-aware',
+  '/api/static-info': 'cache-first',
+};
 
 let activeRequests = 0;
 let preparingCache = false;
@@ -19,7 +26,14 @@ self.addEventListener('fetch', (event) => {
     'network-first': networkFirst,
     'freshness-aware': freshnessAware,
   };
-  if (!Object.hasOwn(strategies, strategyName)) {
+  let appliedStrategy = strategyName;
+  if (strategyName === 'api-custom') {
+    appliedStrategy = apiCustomStrategies[getApiPath(url.pathname)];
+    if (appliedStrategy === undefined) {
+      event.respondWith(Promise.resolve(new Response('Unknown API path', { status: 404 })));
+      return;
+    }
+  } else if (!Object.hasOwn(strategies, strategyName)) {
     event.respondWith(Promise.resolve(new Response('Unknown cache strategy', { status: 400 })));
     return;
   }
@@ -32,9 +46,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(new Response('Cache preparation in progress', { status: 503 }));
     return;
   }
-  console.log('cache strategy:', strategyName, request.url);
+  console.log('cache strategy:',
+    strategyName === 'api-custom' ? `${strategyName} -> ${appliedStrategy}` : strategyName, request.url);
   activeRequests += 1;
-  event.respondWith(strategies[strategyName](request).finally(() => { activeRequests -= 1; }));
+  event.respondWith(strategies[appliedStrategy](request).finally(() => { activeRequests -= 1; }));
 });
 
 const API_CACHE_NAME = 'news-api-cache-v1';
